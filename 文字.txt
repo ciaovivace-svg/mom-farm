@@ -1,0 +1,441 @@
+index.html⁠
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍮 布丁狗與帕恰狗的雙人甜點農場 🐶</title>
+    <!-- 載入彩帶特效庫 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            text-align: center; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #fff0f5; 
+            margin: 0;
+            padding: 15px 10px; 
+            user-select: none;
+            transition: background-color 0.3s;
+        }
+
+        .card { 
+            background: white; 
+            border-radius: 25px; 
+            max-width: 390px; 
+            margin: 0 auto; 
+            padding: 18px; 
+            box-shadow: 0 8px 20px rgba(255, 183, 197, 0.4); 
+            border: 3px solid #ffe4e1;
+            transition: border-color 0.3s;
+        }
+
+        /* 雙生日倒數橫幅 */
+        .birthday-banner {
+            background: linear-gradient(135deg, #ff94a7, #ffb7c5);
+            color: white;
+            padding: 10px;
+            border-radius: 15px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            line-height: 1.5;
+            box-shadow: 0 3px 6px rgba(255, 148, 167, 0.3);
+        }
+
+        .bday-tag { color: #fff200; font-size: 14px; }
+
+        .player-toggle {
+            display: flex;
+            background: #fff5f8;
+            border-radius: 20px;
+            padding: 4px;
+            margin-bottom: 12px;
+            border: 1px solid #ffe4e1;
+        }
+
+        .player-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 16px;
+            background: transparent;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            color: #888;
+            transition: all 0.2s;
+        }
+
+        .player-btn.active {
+            background: #ff6b81;
+            color: white;
+            box-shadow: 0 2px 6px rgba(255, 107, 129, 0.3);
+        }
+
+        .characters-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 8px 0;
+            min-height: 60px;
+        }
+
+        .character { font-size: 55px; cursor: pointer; transition: transform 0.1s; }
+        .bounce { animation: bounce 0.4s ease; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .section-box {
+            background: #fffbfd;
+            border: 2px dashed #ffb7c5;
+            border-radius: 15px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .section-title { font-size: 14px; font-weight: bold; color: #ff6b81; margin-bottom: 6px; }
+
+        .farm-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .menu-select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 10px;
+            border: 1px solid #ffb7c5;
+            font-size: 14px;
+            font-weight: bold;
+            color: #d32f2f;
+            background: #fff5f7;
+            margin-bottom: 8px;
+        }
+
+        .recipe-info {
+            background: #fff;
+            border: 1px solid #ffe4e1;
+            border-radius: 10px;
+            padding: 8px;
+            font-size: 12px;
+            color: #555;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .button { 
+            background: linear-gradient(135deg, #ff94a7, #ffb7c5); 
+            border: none; 
+            padding: 10px; 
+            font-size: 14px; 
+            border-radius: 20px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            color: white; 
+            width: 100%;
+            margin-top: 4px;
+            box-shadow: 0 3px 6px rgba(255, 148, 167, 0.4);
+        }
+
+        .cook-btn { background: linear-gradient(135deg, #ff6b81, #ff85a2); }
+        .wheel-btn { background: linear-gradient(135deg, #ffbc42, #d81159); color: white; }
+        .daily-btn { background: linear-gradient(135deg, #ffd166, #ffb703); color: #5c3d00; }
+        .daily-btn:disabled, .wheel-btn:disabled { background: #e0e0e0; color: #a0a0a0; box-shadow: none; cursor: not-allowed; }
+
+        .coin-text { font-size: 16px; color: #d32f2f; font-weight: bold; margin: 6px 0; }
+        #message { font-size: 13px; color: #ff6b81; font-weight: bold; min-height: 20px; margin-top: 6px; }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="main-card">
+        <!-- 🎂 雙生日倒數橫幅 -->
+        <div class="birthday-banner" id="banner">
+            🎂 芯語媽媽生日 (8/30)：<span id="countdown-mom" class="bday-tag">計算中...</span><br>
+            🎈 我的生日 (4/9)：<span id="countdown-kid" class="bday-tag">計算中...</span>
+        </div>
+
+        <!-- 👥 雙人切換頁籤 -->
+        <div class="player-toggle">
+            <button id="p1-btn" class="player-btn active" onclick="switchPlayer(1)">🐶 芯語媽媽 (布丁狗)</button>
+            <button id="p2-btn" class="player-btn" onclick="switchPlayer(2)">🐕 我的農場 (帕恰狗)</button>
+        </div>
+
+        <div class="characters-area">
+            <!-- 媽媽的主角：布丁狗 / 我的主角：帕恰狗 -->
+            <div id="main-char" class="character" onclick="touchChar('main')">🐶</div>
+            <!-- 解鎖的好友 -->
+            <div id="friend-char" class="character" style="display: none;" onclick="touchChar('friend')">🐕</div>
+        </div>
+
+        <p class="coin-text">🪙 <span id="player-name-display">芯語媽媽</span>的金幣：<span id="coin">0</span></p>
+
+        <!-- 🎁 每日獎勵與幸運轉盤 -->
+        <button id="daily-btn" class="button daily-btn" onclick="claimDailyReward()">🎁 領取每日獎勵 (+100金幣)</button>
+        <button id="wheel-btn" class="button wheel-btn" onclick="spinWheel()">🎰 每日幸運大轉盤 (試手氣！)</button>
+
+        <!-- 🌾 農場收割區 -->
+        <div class="section-box" id="farm-box">
+            <div class="section-title" id="farm-title">🌾 農場食材庫</div>
+            <div class="farm-grid">
+                <span>🌾小麥: <b id="wheat">0</b></span>
+                <span>🥛牛奶: <b id="milk">0</b></span>
+                <span>🥚雞蛋: <b id="egg">0</b></span>
+                <span>🍌香蕉: <b id="banana">0</b></span>
+                <span>🍓草莓: <b id="strawberry">0</b></span>
+            </div>
+            <button id="plant-btn" class="button" onclick="harvestFarm()">🌱 一鍵種植與收割 (需3秒)</button>
+        </div>
+
+        <!-- 📜 甜點菜單區 -->
+        <div class="section-box" id="menu-box">
+            <div class="section-title" id="menu-title">📜 甜點菜單</div>
+            <select id="menu-select" class="menu-select" onchange="updateRecipeDisplay()">
+                <option value="pudding">🍮 招牌黃金布丁 (賣 50 金幣)</option>
+                <option value="parfait">🍌 香蕉巴菲聖代 (賣 80 金幣)</option>
+                <option value="cake">🍓 鮮草莓奶油蛋糕 (賣 120 金幣)</option>
+            </select>
+
+            <div id="recipe-info" class="recipe-info">
+                需要食材：小麥 x1, 牛奶 x1, 雞蛋 x1
+            </div>
+
+            <button class="button cook-btn" id="cook-btn" onclick="makeSelectedDessert()">👩‍🍳 開始製作甜點</button>
+        </div>
+
+        <div id="message">歡迎來到雙人甜點農場！</div>
+    </div>
+
+    <script>
+        let currentPlayer = 1;
+        let players = {
+            1: { name: "芯語媽媽", coins: 0, wheat: 0, milk: 0, egg: 0, banana: 0, strawberry: 0, unlockedFriend: false, mainEmoji: "🐶", friendEmoji: "🐕" },
+            2: { name: "我", coins: 0, wheat: 0, milk: 0, egg: 0, banana: 0, strawberry: 0, unlockedFriend: false, mainEmoji: "🐕", friendEmoji: "🐶" }
+        };
+
+        const recipes = {
+            pudding: { name: "招牌黃金布丁 🍮", price: 50, req: { wheat: 1, milk: 1, egg: 1 }, text: "需要食材：🌾小麥 x1, 🥛牛奶 x1, 🥚雞蛋 x1" },
+            parfait: { name: "香蕉巴菲聖代 🍌", price: 80, req: { milk: 1, banana: 2 }, text: "需要食材：🥛牛奶 x1, 🍌香蕉 x2" },
+            cake: { name: "鮮草莓奶油蛋糕 🍓", price: 120, req: { wheat: 2, milk: 1, egg: 1, strawberry: 2 }, text: "需要食材：🌾小麥 x2, 🥛牛奶 x1, 🥚雞蛋 x1, 🍓草莓 x2" }
+        };
+
+        let isHarvesting = false;
+
+        window.onload = function() {
+            checkDailyReward();
+            checkWheelStatus();
+            updateBirthdayCountdown();
+            updateUI();
+        };
+
+        // 👥 切換玩家 (1: 芯語媽媽-布丁狗 / 2: 我-帕恰狗)
+        function switchPlayer(p) {
+            currentPlayer = p;
+            document.getElementById('p1-btn').className = p === 1 ? 'player-btn active' : 'player-btn';
+            document.getElementById('p2-btn').className = p === 2 ? 'player-btn active' : 'player-btn';
+            document.getElementById('player-name-display').innerText = players[p].name;
+
+            // 切換主題風格
+            if (p === 1) {
+                document.body.style.backgroundColor = "#fff0f5";
+                document.getElementById('main-card').style.borderColor = "#ffe4e1";
+            } else {
+                document.body.style.backgroundColor = "#eef7ff";
+                document.getElementById('main-card').style.borderColor = "#d4ecf9";
+            }
+
+            updateUI();
+            checkDailyReward();
+            checkWheelStatus();
+            document.getElementById('message').innerText = `已切換至【${players[p].name}】的農場！`;
+        }
+
+        function spinWheel() {
+            const today = new Date().toDateString();
+            localStorage.setItem(`lastWheelDate_P${currentPlayer}`, today);
+
+            const p = players[currentPlayer];
+            const prizes = [
+                { text: "🪙 150 金幣！", action: () => p.coins += 150 },
+                { text: "🍓 3 顆大草莓！", action: () => p.strawberry += 3 },
+                { text: "🍌 3 根香蕉！", action: () => p.banana += 3 },
+                { text: "🪙 200 大金幣！", action: () => p.coins += 200 },
+                { text: "🌾 豐收食材大禮包！", action: () => { p.wheat += 2; p.milk += 2; p.egg += 2; } }
+            ];
+
+            const won = prizes[Math.floor(Math.random() * prizes.length)];
+            won.action();
+
+            updateUI();
+            triggerConfetti();
+            document.getElementById('message').innerText = `🎰 轉盤抽中了：${won.text}`;
+            checkWheelStatus();
+        }
+
+        function checkWheelStatus() {
+            const lastDate = localStorage.getItem(`lastWheelDate_P${currentPlayer}`);
+            const today = new Date().toDateString();
+            const wheelBtn = document.getElementById('wheel-btn');
+            if (lastDate === today) {
+                wheelBtn.disabled = true;
+                wheelBtn.innerText = "✅ 今日幸運轉盤已轉過";
+            } else {
+                wheelBtn.disabled = false;
+                wheelBtn.innerText = "🎰 每日幸運大轉盤 (試手氣！)";
+            }
+        }
+
+        function updateRecipeDisplay() {
+            const selected = document.getElementById('menu-select').value;
+            document.getElementById('recipe-info').innerText = recipes[selected].text;
+        }
+
+        function harvestFarm() {
+            if (isHarvesting) return;
+            isHarvesting = true;
+
+            const p = players[currentPlayer];
+            const btn = document.getElementById('plant-btn');
+            btn.disabled = true;
+            btn.innerText = "⏳ 農作物生長中...";
+
+            setTimeout(() => {
+                let add = p.unlockedFriend ? 2 : 1;
+                p.wheat += add;
+                p.milk += add;
+                p.egg += add;
+                p.banana += add;
+                p.strawberry += add;
+
+                updateUI();
+                btn.disabled = false;
+                btn.innerText = "🌱 一鍵種植與收割 (需3秒)";
+                
+                const friendName = currentPlayer === 1 ? "帕恰狗" : "布丁狗";
+                document.getElementById('message').innerText = p.unlockedFriend ? 
+                    `🎉 ${friendName}前來幫忙！【${p.name}】獲得了 2 倍食材！` : 
+                    `🌾 【${p.name}】成功收割了各式新鮮食材！`;
+                isHarvesting = false;
+                animateChar(document.getElementById('main-char'));
+            }, 3000);
+        }
+
+        function makeSelectedDessert() {
+            const p = players[currentPlayer];
+            const selectedKey = document.getElementById('menu-select').value;
+            const recipe = recipes[selectedKey];
+
+            let canMake = true;
+            for (let item in recipe.req) {
+                if (p[item] < recipe.req[item]) {
+                    canMake = false;
+                    break;
+                }
+            }
+
+            if (canMake) {
+                for (let item in recipe.req) {
+                    p[item] -= recipe.req[item];
+                }
+                p.coins += recipe.price;
+                updateUI();
+                triggerConfetti();
+                document.getElementById('message').innerText = `✨ 做出了【${recipe.name}】，賣掉獲得 ${recipe.price} 金幣！`;
+            } else {
+                document.getElementById('message').innerText = `❌ 食材不足！無法製作${recipe.name}！`;
+            }
+        }
+
+        function updateUI() {
+            const p = players[currentPlayer];
+            document.getElementById('coin').innerText = p.coins;
+            document.getElementById('wheat').innerText = p.wheat;
+            document.getElementById('milk').innerText = p.milk;
+            document.getElementById('egg').innerText = p.egg;
+            document.getElementById('banana').innerText = p.banana;
+            document.getElementById('strawberry').innerText = p.strawberry;
+
+            // 更新吉祥物顯示
+            document.getElementById('main-char').innerText = p.mainEmoji;
+            document.getElementById('friend-char').innerText = p.friendEmoji;
+
+            if (p.coins >= 100 && !p.unlockedFriend) {
+                p.unlockedFriend = true;
+            }
+            document.getElementById('friend-char').style.display = p.unlockedFriend ? "inline-block" : "none";
+        }
+
+        function claimDailyReward() {
+            const today = new Date().toDateString();
+            localStorage.setItem(`lastRewardDate_P${currentPlayer}`, today);
+
+            const p = players[currentPlayer];
+            const now = new Date();
+            const isMomBday = (now.getMonth() === 7 && now.getDate() === 30);
+            const isKidBday = (now.getMonth() === 3 && now.getDate() === 9);
+            const rewardAmount = (isMomBday || isKidBday) ? 830 : 100;
+
+            p.coins += rewardAmount;
+            updateUI();
+            triggerConfetti();
+
+            document.getElementById('message').innerText = `🎁 【${p.name}】領取了 ${rewardAmount} 金幣獎勵！`;
+            checkDailyReward();
+        }
+
+        function checkDailyReward() {
+            const lastDate = localStorage.getItem(`lastRewardDate_P${currentPlayer}`);
+            const today = new Date().toDateString();
+            const dailyBtn = document.getElementById('daily-btn');
+            if (lastDate === today) {
+                dailyBtn.disabled = true;
+                dailyBtn.innerText = "✅ 今日獎勵已領取";
+            } else {
+                dailyBtn.disabled = false;
+                dailyBtn.innerText = "🎁 領取每日獎勵 (+100金幣)";
+            }
+        }
+
+        function touchChar(type) {
+            const el = document.getElementById(type === 'main' ? 'main-char' : 'friend-char');
+            animateChar(el);
+
+            if (currentPlayer === 1) { // 媽媽
+                document.getElementById('message').innerText = type === 'main' ? 
+                    "🐶 布丁狗：預祝芯語媽媽 8/30 生日快樂！天天開心！" : 
+                    "🐕 帕恰狗：我也來布丁狗的甜點店串門子囉！";
+            } else { // 我
+                document.getElementById('message').innerText = type === 'main' ? 
+                    "🐕 帕恰狗：預祝你 4/9 生日快樂！今天也要加油喔！" : 
+                    "🐶 布丁狗：布丁狗來你的帕恰狗農場幫忙收割囉！";
+            }
+        }
+
+        function updateBirthdayCountdown() {
+            const now = new Date();
+            let year = now.getFullYear();
+
+            // 媽媽 8/30
+            let momBday = new Date(year, 7, 30);
+            if (now > momBday && (now.getMonth() !== 7 || now.getDate() !== 30)) momBday.setFullYear(year + 1);
+            let momDiff = Math.ceil((momBday - now) / (1000 * 60 * 60 * 24));
+            document.getElementById('countdown-mom').innerText = (now.getMonth() === 7 && now.getDate() === 30) ? "🎉 今天生日快樂！" : `還有 ${momDiff} 天`;
+
+            // 我 4/9
+            let kidBday = new Date(year, 3, 9);
+            if (now > kidBday && (now.getMonth() !== 3 || now.getDate() !== 9)) kidBday.setFullYear(year + 1);
+            let kidDiff = Math.ceil((kidBday - now) / (1000 * 60 * 60 * 24));
+            document.getElementById('countdown-kid').innerText = (now.getMonth() === 3 && now.getDate() === 9) ? "🎉 今天生日快樂！" : `還有 ${kidDiff} 天`;
+        }
+
+        function animateChar(el) { el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce'); }
+        function triggerConfetti() { if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } }); }
+    </script>
+
+</body>
+</html>
